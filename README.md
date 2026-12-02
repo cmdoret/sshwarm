@@ -26,12 +26,13 @@ glance, with the logs of whatever is red a keypress away.
 
 ## Get it
 
-```sh
-go install github.com/cmdoret/sshwarm@latest
-```
+From source:
+- Go: `go install github.com/cmdoret/sshwarm@latest`
+- Nix: `nix run github:cmdoret/sshwarm`
 
-Or `nix run github:cmdoret/sshwarm`, a [release](https://github.com/cmdoret/sshwarm/releases)
-binary, or the [container image](docs/quickstart.md#container).
+Pre-compiled:
+- [release binary](https://github.com/cmdoret/sshwarm/releases)
+- [container image](docs/quickstart.md#container)
 
 ## Use
 
@@ -43,6 +44,5 @@ Then `?` lists the keys.
 
 ## Docs
 
-[Quickstart](docs/quickstart.md) · [Configuration](docs/configuration.md) ·
-[Architecture](docs/architecture.md) · [Contributing](docs/CONTRIBUTING.md), also at
-[cmdoret.net/sshwarm](https://www.cmdoret.net/sshwarm).
+[⏩ Quickstart](https://www.cmdoret.net/sshwarm/quickstart.html) | [⚙️ Configuration](https://www.cmdoret.net/sshwarm/configuration.html) | [🏗️ Architecture](https://www.cmdoret.net/sshwarm/architecture.html) | [ 👥 Contributing](https://www.cmdoret.net/sshwarm/CONTRIBUTING.html)
+--|--|--|--
