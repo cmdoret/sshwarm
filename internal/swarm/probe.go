@@ -116,6 +116,7 @@ func Parse(out string) (Report, error) {
 		Load:          usage(kv["load"]),
 		Memory:        usage(kv["memory"]),
 		Disk:          usage(kv["disk"]),
+		Temp:          usage(kv["temp"]),
 		Docker:        Docker(kv["docker"]),
 		Units:         withUnloaded(parseUnits(sec["units"], now, bad), sec["unit-files"], bad),
 		Stacks:        parseStacks(sec["containers"], parseStates(sec["states"], now, bad), bad),
@@ -306,8 +307,8 @@ func keyValues(s string) map[string]string {
 	return kv
 }
 
-// usage reads a percentage the probe computed; nil when it couldn't, as 0% would
-// pass for a fine machine. Some awks print inf or nan for a division by zero.
+// usage reads a numeric value the probe computed; nil when it couldn't,
+// as 0 would pass for a fine machine. Some awks print inf or nan for a division by zero.
 func usage(s string) *float64 {
 	n, err := strconv.ParseFloat(strings.TrimSpace(s), 64)
 	if err != nil || math.IsInf(n, 0) || math.IsNaN(n) {
