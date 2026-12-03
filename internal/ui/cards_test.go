@@ -13,7 +13,7 @@ func TestCards(t *testing.T) {
 		card cardFunc
 		want []string
 	}{
-		"machine": {machineCard, []string{"System", "NixOS 26.05 (Yarara)", "6.12.4 · x86_64 · kvm", "4 CPUs", "Usage", "22%", "/ 7.7 GiB", "Disks", "/mnt/media files", "97%", "Processes", "immich"}},
+		"machine": {machineCard, []string{"System", "NixOS 26.05 (Yarara)", "6.12.4 · x86_64 · kvm", "4 CPUs", "Usage", "22%", "/ 7.7 GiB", "Disks", "/mnt/media files", "97%", "Temperatures (Top 5 highest)", "Sensor 2", "88°C", "Processes (Top 5 highest)", "immich"}},
 		"unit":    {unitCard, []string{"backup.service", "failed (failed)", "exit-code", "last exit status 2", "on-failure · 3 restarts", "36.0 MiB / 512.0 MiB", "Recent logs", "connection refused", "since 1h ago"}},
 		"stack":   {stackCard, []string{"Containers, 0 of 2 fine", "demo-job-1", "exited", "demo-web-1", "6.9%", "1.73MiB", "127.0.0.1:18080->80/tcp"}},
 		"container": {containerCard, []string{

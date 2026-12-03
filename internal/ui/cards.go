@@ -151,8 +151,7 @@ func joined(parts ...string) string {
 
 // --- the cards --------------------------------------------------------------
 
-// machineCard: what the machine is, how much of it is used, its disks and busiest
-// processes.
+// machineCard provides an overview of the machine state and what is running on it.
 func machineCard(out string) (string, error) {
 	m, err := swarm.ParseMachine(out)
 	if err != nil {
@@ -200,6 +199,17 @@ func machineCard(out string) (string, error) {
 		c.table([]string{"MOUNT", "SIZE", "USED", "USE"}, rows)
 	}
 
+	if len(m.Sensors) > 0 {
+		var rows []row
+
+		for _, s := range m.Sensors[:min(len(m.Sensors), swarm.TopN)] {
+			rows = append(rows, row{cells: []cell{{text: s.Chip}, {text: s.Label}, tempCell(&s.Temp)}})
+		}
+
+		c.section(fmt.Sprintf("Temperatures (Top %d highest)", swarm.TopN))
+		c.table([]string{"CHIP", "SENSOR", "TEMP"}, rows)
+	}
+
 	if len(m.Processes) > 0 {
 		var rows []row
 
@@ -207,7 +217,7 @@ func machineCard(out string) (string, error) {
 			rows = append(rows, row{cells: []cell{{text: p.PID}, {text: p.User}, {text: fmt.Sprintf("%.1f%%", p.CPU)}, {text: fmt.Sprintf("%.1f%%", p.Mem)}, {text: p.Command}}})
 		}
 
-		c.section("Processes, the busiest over a second")
+		c.section(fmt.Sprintf("Processes (Top %d highest)", swarm.TopN))
 		c.table([]string{"PID", "USER", "CPU", "MEM", "COMMAND"}, rows)
 	}
 
