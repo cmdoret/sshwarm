@@ -119,6 +119,7 @@ func Parse(out string) (Report, error) {
 		Load:          usage(kv["load"]),
 		Memory:        usage(kv["memory"]),
 		Disk:          usage(kv["disk"]),
+		Temp:          usage(kv["temp"]),
 		Docker:        Docker(kv["docker"]),
 		Units:         withUnloaded(parseUnits(sec["units"], now, bad), sec["unit-files"], bad),
 		Stacks:        parseStacks(sec["containers"], parseStates(sec["states"], now, bad), bad),
