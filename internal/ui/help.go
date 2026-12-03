@@ -45,7 +45,7 @@ func keysCard(name string, keys []key.Binding) string {
 		c.field(b.Help().Key, b.Help().Desc)
 	}
 
-	return strings.TrimSuffix(c.b.String(), "\n")
+	return c.String()
 }
 
 func (h *helpScreen) open(*model) tea.Cmd { return nil }
