@@ -45,6 +45,10 @@ func TestParse(t *testing.T) {
 		t.Errorf("load %v, memory %v, disk %v", r.Load, r.Memory, r.Disk)
 	}
 
+	if r.Temp == nil || *r.Temp != 71.5 {
+		t.Errorf("temp %v", r.Temp)
+	}
+
 	if r.Revision != "0123456789abcdef0123456789abcdef01234567-dirty" {
 		t.Errorf("rev = %s", r.Revision)
 	}
@@ -195,8 +199,8 @@ func TestProbeErrors(t *testing.T) {
 		t.Error("docker that fails must still count as present")
 	}
 
-	if r.Load != nil || r.Memory != nil || r.Disk != nil {
-		t.Errorf("usage not measured must be unknown, not 0%%: load %v, memory %v, disk %v", r.Load, r.Memory, r.Disk)
+	if r.Load != nil || r.Memory != nil || r.Disk != nil || r.Temp != nil {
+		t.Errorf("usage not measured must be unknown, not 0: load %v, memory %v, disk %v, temp %v", r.Load, r.Memory, r.Disk, r.Temp)
 	}
 
 	want := []string{"containers: Cannot connect to the Docker daemon", "units: Failed to connect to bus"}

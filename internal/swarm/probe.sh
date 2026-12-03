@@ -75,6 +75,9 @@ echo "memory=$(awk '/^MemTotal:/ { total = $2 } /^MemAvailable:/ { free = $2 } E
 # time the whole probe out.
 echo "disk=$(timeout 2 df -P -l -x tmpfs -x devtmpfs -x overlay -x squashfs -x efivarfs 2>/dev/null |
   awk 'NR > 1 && $3 + $4 > 0 { used = 100 * $3 / ($3 + $4); if (used > disk) disk = used } END { print disk }')"
+# The hottest sensor in °C (none in VMs). Skip >125°C (maxTemp) as unconnected input.
+echo "temp=$(cat /sys/class/hwmon/hwmon*/temp*_input 2>/dev/null |
+  awk '$1 > t && $1 < 125000 { t = $1 } END { if (t) print t / 1000 }')"
 docker=$(docker_cmd)
 echo "docker=$docker"
 
