@@ -8,6 +8,7 @@ reboot=true
 load=12.5
 memory=74.2
 disk=93.1
+temp=71.5
 docker=sudo -n docker
 ### units
 Id=compose-immich.service
