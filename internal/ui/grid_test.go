@@ -21,7 +21,7 @@ func TestTones(t *testing.T) {
 	if m.tone != inherit {
 		t.Errorf("degraded machine row tone = %v", m.tone)
 	}
-	for i, want := range map[int]tone{1: warn, 2: inherit, 3: inherit, 4: warn, 5: bad, 6: bad, 7: inherit, 8: warn, 9: bad, 10: bad} {
+	for i, want := range map[int]tone{1: warn, 2: inherit, 3: inherit, 4: warn, 5: bad, 6: bad, 7: inherit, 8: warn, 9: bad, 10: inherit, 11: bad} {
 		if m.cells[i].tone != want {
 			t.Errorf("machine cell %d %q: tone %v, want %v", i, m.cells[i].text, m.cells[i].tone, want)
 		}

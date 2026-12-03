@@ -15,7 +15,7 @@ import (
 // things are, and sorting on what they show.
 
 // machineTitles head the machines table: `sshwarm status` prints all but PROBLEMS.
-var machineTitles = []string{"MACHINE", "STATE", "DEPLOY", "UP", "REBOOT", "UNITS", "STACKS", "LOAD", "MEM", "DISK", "PROBLEMS"}
+var machineTitles = []string{"MACHINE", "STATE", "DEPLOY", "UP", "REBOOT", "UNITS", "STACKS", "LOAD", "MEM", "DISK", "TEMP", "PROBLEMS"}
 
 // machineRow is a machine's row, for both the TUI and `sshwarm status`. Only the
 // fields needing attention are colored, unless the machine is down.
@@ -48,7 +48,7 @@ func machineRow(r swarm.Report) row {
 		state, deployed,
 		{text: short(r.Uptime), rank: r.Uptime.Seconds()},
 		reboot, units, stacks,
-		usageCell(r.Load), usageCell(r.Memory), usageCell(r.Disk),
+		usageCell(r.Load), usageCell(r.Memory), usageCell(r.Disk), tempCell(r.Temp),
 		{text: strings.Join(problems, "; "), tone: bad},
 	}}
 }
@@ -260,6 +260,20 @@ func usageCell(p *float64) cell {
 	c := cell{text: fmt.Sprintf("%.0f%%", percent), rank: percent}
 	if t := usageTone(percent / 100); t != good {
 		c.tone = t
+	}
+
+	return c
+}
+
+// tempCell shows the hottest sensor, in °C, colored from swarm.HotTemp; "-" if none.
+func tempCell(t *float64) cell {
+	if t == nil {
+		return cell{text: "-", rank: -1}
+	}
+
+	c := cell{text: fmt.Sprintf("%.0f°C", *t), rank: *t}
+	if *t >= swarm.HotTemp {
+		c.tone = warn
 	}
 
 	return c
