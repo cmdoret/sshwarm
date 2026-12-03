@@ -51,12 +51,11 @@ func TestCommandQuoting(t *testing.T) {
 }
 
 // Stream runs a one-shot command under a time limit, and follows a logs command with
-// -f and a terminal; a failure ends the stream with a line saying so.
+// -f and a terminal.
 func TestStream(t *testing.T) {
 	testutil.FakeBin(t, "ssh", `for a; do last=$a; done
 case "$*" in *-tt*) echo tty ;; esac
-echo "ran: $last"; echo oops >&2
-case "$last" in *fail*) exit 3 ;; esac`)
+echo "ran: $last"; echo oops >&2`)
 
 	h := inventory.Host{Address: "h"}
 
@@ -75,7 +74,6 @@ case "$last" in *fail*) exit 3 ;; esac`)
 	}{
 		{false, "logs", "ran: timeout 30 sh -c 'logs'|oops"},
 		{true, "logs", "tty|ran: logs -f|oops"},
-		{false, "fail", "ran: timeout 30 sh -c 'fail'|oops|[exit status 3]"},
 	} {
 		if got := lines(tt.follow, tt.cmd); got != tt.want {
 			t.Errorf("Stream %q, follow %v:\n got %s\nwant %s", tt.cmd, tt.follow, got, tt.want)

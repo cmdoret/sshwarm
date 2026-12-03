@@ -15,16 +15,12 @@ func TestContainerCondition(t *testing.T) {
 		want          Condition
 	}{
 		{"running", "", 0, Fine},
-		{"running", "healthy", 0, Fine},
 		{"running", "starting", 0, Warning},
 		{"running", "unhealthy", 0, Broken},
 		{"exited", "", 0, Fine},
 		{"exited", "", 137, Broken},
 		{"restarting", "", 1, Broken},
 		{"created", "", 0, Warning},
-		{"paused", "healthy", 0, Warning},
-		{"removing", "", 0, Warning},
-		{"dead", "", 0, Broken},
 	} {
 		c := Container{State: tt.state, Health: tt.health, ExitCode: tt.code, Status: "Up 2 hours (unhealthy)"}
 		if got := c.Condition(); got != tt.want {

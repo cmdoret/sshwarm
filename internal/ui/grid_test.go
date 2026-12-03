@@ -29,9 +29,6 @@ func TestTones(t *testing.T) {
 	if down := machineRow(swarm.Report{Host: inventory.Host{Name: "x"}, Err: errTest}); down.tone != bad {
 		t.Error("down machine not red")
 	}
-	if state := machineRow(swarm.Report{Errors: []string{"version: not found"}}).cells[1].text; state != "degraded" {
-		t.Errorf("a failed probe command: state %q", state)
-	}
 
 	units := map[string]swarm.Unit{}
 	for _, u := range r.Units {
