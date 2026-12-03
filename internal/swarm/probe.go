@@ -22,7 +22,10 @@ import (
 )
 
 //go:embed probe.sh
-var probeScript string
+var probeSh string
+
+// probeScript is probe.sh, with docker inspect's format in place.
+var probeScript = strings.Replace(probeSh, "STATE_FORMAT", stateFormat, 1)
 
 // ProbeAll probes the hosts in parallel, each within timeout. The reports keep the
 // hosts' order.
@@ -116,7 +119,6 @@ func Parse(out string) (Report, error) {
 		Load:          usage(kv["load"]),
 		Memory:        usage(kv["memory"]),
 		Disk:          usage(kv["disk"]),
-		Temp:          usage(kv["temp"]),
 		Docker:        Docker(kv["docker"]),
 		Units:         withUnloaded(parseUnits(sec["units"], now, bad), sec["unit-files"], bad),
 		Stacks:        parseStacks(sec["containers"], parseStates(sec["states"], now, bad), bad),
@@ -124,6 +126,10 @@ func Parse(out string) (Report, error) {
 
 	if up, err := strconv.ParseFloat(kv["uptime"], 64); err == nil {
 		r.Uptime = time.Duration(up * float64(time.Second))
+	}
+
+	if sensors := parseSensors(sec["temps"]); len(sensors) > 0 { // the hottest first
+		r.Temp = &sensors[0].Temp
 	}
 
 	for name, text := range sec {
@@ -246,9 +252,7 @@ func parseStacks(raw string, states map[string]Container, bad misread) []Stack {
 	return out
 }
 
-// stateFormat is what docker inspect says of a container, for parseStates: its
-// name, when it last started and stopped, its last exit code, its restarts, and its
-// health, "-" without a healthcheck. probe.sh has it too.
+// stateFormat is docker inspect output for each container.
 const stateFormat = `{{.Name}} {{.State.StartedAt}} {{.State.FinishedAt}} {{.State.ExitCode}} {{.RestartCount}} {{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}}`
 
 // parseStates reads docker inspect's lines in stateFormat, into containers by name:

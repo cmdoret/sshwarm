@@ -101,11 +101,11 @@ func TestUnloadedUnits(t *testing.T) {
 	}
 }
 
-// The probe asks docker inspect for its containers' states as describe does, and
-// as parseStates reads them.
+// The probe asks docker inspect for its containers' states in stateFormat, as
+// parseStates reads them: probe.sh's placeholder is filled in.
 func TestStateFormat(t *testing.T) {
 	if !strings.Contains(probeScript, "inspect --format '"+stateFormat+"'") {
-		t.Errorf("probe.sh's docker inspect format isn't stateFormat: %s", stateFormat)
+		t.Errorf("probe.sh's docker inspect format isn't stateFormat:\n%s", probeScript)
 	}
 }
 

@@ -8,8 +8,15 @@ reboot=true
 load=12.5
 memory=74.2
 disk=93.1
-temp=71.5
 docker=sudo -n docker
+### temps
+/sys/class/hwmon/hwmon0/name:acpitz
+/sys/class/hwmon/hwmon2/name:coretemp
+/sys/class/hwmon/hwmon2/temp1_label:Package id 0
+/sys/class/hwmon/hwmon2/temp2_label:Core 0
+/sys/class/hwmon/hwmon0/temp1_input:27800
+/sys/class/hwmon/hwmon2/temp1_input:71500
+/sys/class/hwmon/hwmon2/temp2_input:69000
 ### units
 Id=compose-immich.service
 Description=compose stack immich

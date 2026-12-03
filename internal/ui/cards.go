@@ -202,7 +202,7 @@ func machineCard(out string) (string, error) {
 	if len(m.Sensors) > 0 {
 		var rows []row
 
-		for _, s := range m.Sensors[:min(len(m.Sensors), swarm.TopN)] {
+		for _, s := range m.Sensors {
 			rows = append(rows, row{cells: []cell{{text: s.Chip}, {text: s.Label}, tempCell(&s.Temp)}})
 		}
 

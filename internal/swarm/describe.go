@@ -43,8 +43,8 @@ type Machine struct {
 	MemTotal, MemAvailable, SwapTotal, SwapFree uint64 // bytes
 
 	Disks     []Disk
-	Sensors   []Sensor  // temperatures, the hottest first; none in VMs and containers
-	Processes []Process // the busiest, from top
+	Sensors   []Sensor  // the TopN hottest temperatures, hottest first; none in VMs and containers
+	Processes []Process // the TopN busiest, from top
 }
 
 // Disk is a mounted filesystem, in bytes.
@@ -69,7 +69,7 @@ type Process struct {
 const TopN = 5
 
 // DescribeMachine is the describe command of a machine, for ParseMachine. top's
-// top: values in the last second, keep the 7-line header, then TopN processes.
+// top: values in the last second, its second frame, whole.
 // temps:  grep -H prints each hwmon file as path:value, for parseSensors.
 // disks: df leaves out pseudo filesystems, container layers and snaps.
 func DescribeMachine() string {
@@ -85,7 +85,7 @@ echo "load=$(cut -d' ' -f1-3 /proc/loadavg)"`},
 		[2]string{"memory", "grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo"},
 		[2]string{"disks", "df -P -k -x tmpfs -x devtmpfs -x overlay -x squashfs -x efivarfs"},
 		[2]string{"temps", "grep -H . /sys/class/hwmon/hwmon*/name /sys/class/hwmon/hwmon*/temp*_label /sys/class/hwmon/hwmon*/temp*_input 2>/dev/null"},
-		[2]string{"top", "HOME=/nonexistent XDG_CONFIG_HOME=/nonexistent LC_ALL=C top -b -n 2 -d 1 -w 512 | awk '/^top -/ {n++} n == 2' | head -n " + strconv.Itoa(7+TopN)},
+		[2]string{"top", "HOME=/nonexistent XDG_CONFIG_HOME=/nonexistent LC_ALL=C top -b -n 2 -d 1 -w 512 | awk '/^top -/ {n++} n == 2'"},
 	)
 }
 
@@ -131,6 +131,7 @@ func ParseMachine(out string) (Machine, error) {
 	m.Disks = parseDisks(sec["disks"])
 	m.Sensors = parseSensors(sec["temps"])
 	m.CPUBusy, m.Processes = parseTop(sec["top"])
+	m.Sensors, m.Processes = m.Sensors[:min(len(m.Sensors), TopN)], m.Processes[:min(len(m.Processes), TopN)]
 
 	return m, nil
 }
