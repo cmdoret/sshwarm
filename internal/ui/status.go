@@ -59,11 +59,12 @@ type machineJSON struct {
 	Deployed      *time.Time `json:"deployed,omitempty"` // NixOS
 	Uptime        *int64     `json:"uptime_seconds,omitempty"`
 	RebootPending *bool      `json:"reboot_pending,omitempty"`
-	Units         *count     `json:"units,omitempty"`  // as the services tab lists them
-	Stacks        *count     `json:"stacks,omitempty"` // with docker
-	Load          *float64   `json:"load,omitempty"`   // percent per CPU, past 100 when tasks wait
-	Memory        *float64   `json:"memory,omitempty"` // percent
-	Disk          *float64   `json:"disk,omitempty"`   // percent, of the fullest local disk
+	Units         *count     `json:"units,omitempty"`        // as the services tab lists them
+	Stacks        *count     `json:"stacks,omitempty"`       // with docker
+	Load          *float64   `json:"load,omitempty"`         // percent per CPU, past 100 when tasks wait
+	Memory        *float64   `json:"memory,omitempty"`       // percent
+	Disk          *float64   `json:"disk,omitempty"`         // percent, of the fullest local disk
+	Temp          *float64   `json:"temp_celsius,omitempty"` // the hottest sensor's
 	Problems      []string   `json:"problems"`
 }
 
@@ -102,7 +103,7 @@ func statusOf(r swarm.Report) machineJSON {
 	units, stacks := counts(r)
 	m.Units, m.Stacks = &units, stacks
 	m.Uptime, m.RebootPending = new(int64(r.Uptime.Seconds())), new(r.RebootPending)
-	m.Load, m.Memory, m.Disk = r.Load, r.Memory, r.Disk
+	m.Load, m.Memory, m.Disk, m.Temp = r.Load, r.Memory, r.Disk, r.Temp
 
 	return m
 }
