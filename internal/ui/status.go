@@ -11,9 +11,8 @@ import (
 	"github.com/cmdoret/sshwarm/internal/swarm"
 )
 
-// PrintStatus writes the machines table, then what's wrong. It returns false if any
-// machine is unreachable or has a problem, and the error of writing to w, if any.
-func PrintStatus(w io.Writer, reports []swarm.Report) (bool, error) {
+// PrintStatus writes the machines table, then what's wrong.
+func PrintStatus(w io.Writer, reports []swarm.Report) error {
 	columns := len(machineTitles) - 1 // PROBLEMS go below the table
 	lines := []string{strings.Join(machineTitles[:columns], "\t")}
 
@@ -34,20 +33,20 @@ func PrintStatus(w io.Writer, reports []swarm.Report) (bool, error) {
 
 	tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
 	if _, err := io.WriteString(tw, strings.Join(lines, "\n")+"\n"); err != nil {
-		return false, err
+		return err
 	}
 
 	if err := tw.Flush(); err != nil {
-		return false, err
+		return err
 	}
 
 	if len(details) > 0 {
 		if _, err := fmt.Fprintf(w, "\n%s\n", strings.Join(details, "\n")); err != nil {
-			return false, err
+			return err
 		}
 	}
 
-	return len(details) == 0, nil
+	return nil
 }
 
 // machineJSON is a machine in `sshwarm status --format json`: the table's columns as
@@ -68,23 +67,17 @@ type machineJSON struct {
 	Problems      []string   `json:"problems"`
 }
 
-// PrintStatusJSON writes the machines as a JSON array of machineJSON. Like
-// PrintStatus, it returns false if any machine is unreachable or has a problem.
-func PrintStatusJSON(w io.Writer, reports []swarm.Report) (bool, error) {
-	ok := true
-
+// PrintStatusJSON writes the machines as a JSON array of machineJSON.
+func PrintStatusJSON(w io.Writer, reports []swarm.Report) error {
 	var machines []machineJSON
-
 	for _, r := range reports {
-		m := statusOf(r)
-		ok = ok && m.State == "ok"
-		machines = append(machines, m)
+		machines = append(machines, statusOf(r))
 	}
 
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 
-	return ok, enc.Encode(machines)
+	return enc.Encode(machines)
 }
 
 // statusOf turns r into what the JSON says of its machine.

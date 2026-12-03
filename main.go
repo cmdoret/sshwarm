@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -220,20 +221,19 @@ func statusCmd(ctx context.Context, opts options, args []string, stdout io.Write
 
 	reports := swarm.ProbeAll(ctx, hosts, opts.timeout)
 
-	var ok bool
-
 	switch *format {
 	case "text":
-		ok, err = ui.PrintStatus(stdout, reports)
+		err = ui.PrintStatus(stdout, reports)
 	case "json":
-		ok, err = ui.PrintStatusJSON(stdout, reports)
+		err = ui.PrintStatusJSON(stdout, reports)
 	}
 
 	if err != nil {
 		return err
 	}
 
-	if !ok {
+	// Any machine down or with a problem fails: the output already lists them.
+	if slices.ContainsFunc(reports, func(r swarm.Report) bool { return r.Condition() != swarm.Fine }) {
 		return errReported
 	}
 
