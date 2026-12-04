@@ -79,9 +79,11 @@ name = "db"
 		"[[host]]\nname = \"db\"\n[[host]]\nname = \"db\"": "db is there twice",
 		"": "no machines",
 	} {
-		if _, err := load(content); err == nil || !strings.Contains(err.Error(), wantErr) {
-			t.Errorf("%q: got %v, want %q", content, err, wantErr)
-		}
+		t.Run(wantErr, func(t *testing.T) {
+			if _, err := load(content); err == nil || !strings.Contains(err.Error(), wantErr) {
+				t.Errorf("%q: got %v, want %q", content, err, wantErr)
+			}
+		})
 	}
 }
 
@@ -102,15 +104,17 @@ func TestSelectFind(t *testing.T) {
 		"-1":   `"-1" matches 2 machines`, // ambiguous
 		"mail": `no machine matches "mail"`,
 	} {
-		i, err := Find(hosts, name)
+		t.Run("find "+name, func(t *testing.T) {
+			i, err := Find(hosts, name)
 
-		got := fmt.Sprint(i)
-		if err != nil {
-			got = err.Error()
-		}
+			got := fmt.Sprint(i)
+			if err != nil {
+				got = err.Error()
+			}
 
-		if got != want {
-			t.Errorf("find %q: got %s, want %s", name, got, want)
-		}
+			if got != want {
+				t.Errorf("got %s, want %s", got, want)
+			}
+		})
 	}
 }

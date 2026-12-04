@@ -21,34 +21,36 @@ func TestCards(t *testing.T) {
 			"\n  DB_PASSWORD\n", // a variable per line
 		}},
 	} {
-		raw, err := os.ReadFile("../swarm/testdata/" + name + ".describe")
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		out, err := tc.card(string(raw))
-		if err != nil {
-			t.Errorf("%s: %v", name, err)
-
-			continue
-		}
-
-		for _, w := range tc.want {
-			if !strings.Contains(out, w) {
-				t.Errorf("%s: missing %q in:\n%s", name, w, out)
+		t.Run(name, func(t *testing.T) {
+			raw, err := os.ReadFile("../swarm/testdata/" + name + ".describe")
+			if err != nil {
+				t.Fatal(err)
 			}
-		}
 
-		if strings.Contains(out, "…") {
-			t.Errorf("%s: cut:\n%s", name, out)
-		}
+			out, err := tc.card(string(raw))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			for _, w := range tc.want {
+				if !strings.Contains(out, w) {
+					t.Errorf("missing %q in:\n%s", w, out)
+				}
+			}
+
+			if strings.Contains(out, "…") {
+				t.Errorf("cut:\n%s", out)
+			}
+		})
 	}
 }
 
 func TestSize(t *testing.T) {
 	for b, want := range map[uint64]string{1023: "1023 B", 1024: "1.0 KiB", 3 << 40: "3.0 TiB"} {
-		if got := size(b); got != want {
-			t.Errorf("size(%d) = %q, want %q", b, got, want)
-		}
+		t.Run(want, func(t *testing.T) {
+			if got := size(b); got != want {
+				t.Errorf("size(%d) = %q, want %q", b, got, want)
+			}
+		})
 	}
 }

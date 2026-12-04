@@ -218,32 +218,32 @@ func TestProbeErrors(t *testing.T) {
 func TestDockerCmd(t *testing.T) {
 	testutil.FakeBin(t, "sudo", `shift; SUDO=1 exec "$@"`) // sudo -n docker …: docker, as root
 
-	tests := []struct{ answers, want string }{
-		{`exit 0`, "docker"},
-		{`[ "$1" = -H ]`, fmt.Sprintf("docker -H unix:///run/user/%d/docker.sock", os.Getuid())},
-		{`[ -n "$SUDO" ]`, "sudo -n docker"},
-		{`exit 1`, "sudo -n docker"},
-	}
+	for _, tt := range []struct{ name, answers, want string }{
+		{"docker", `exit 0`, "docker"},
+		{"rootless docker", `[ "$1" = -H ]`, fmt.Sprintf("docker -H unix:///run/user/%d/docker.sock", os.Getuid())},
+		{"docker through sudo", `[ -n "$SUDO" ]`, "sudo -n docker"},
+		{"no docker answers", `exit 1`, "sudo -n docker"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			testutil.FakeBin(t, "docker", tt.answers)
 
-	for _, tt := range tests {
-		testutil.FakeBin(t, "docker", tt.answers)
+			cmd := exec.CommandContext(t.Context(), "bash", "-s")
+			cmd.Stdin = strings.NewReader(probeScript)
 
-		cmd := exec.CommandContext(t.Context(), "bash", "-s")
-		cmd.Stdin = strings.NewReader(probeScript)
+			out, err := cmd.Output()
+			if err != nil {
+				t.Fatal(err)
+			}
 
-		out, err := cmd.Output()
-		if err != nil {
-			t.Fatal(err)
-		}
+			r, err := Parse(string(out))
+			if err != nil {
+				t.Fatal(err)
+			}
 
-		r, err := Parse(string(out))
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		if string(r.Docker) != tt.want {
-			t.Errorf("docker answering %s: got %q, want %q", tt.answers, r.Docker, tt.want)
-		}
+			if string(r.Docker) != tt.want {
+				t.Errorf("docker answering %s: got %q, want %q", tt.answers, r.Docker, tt.want)
+			}
+		})
 	}
 }
 
