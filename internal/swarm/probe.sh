@@ -45,13 +45,11 @@ docker_cmd() {
   echo "sudo -n docker" # none works: the containers section shows its error
 }
 
-# container_states prints what docker inspect says of each compose container, as
-# stateFormat in probe.go. A container gone since ps isn't a failure: the others'
-# lines are still printed, and that one's error left out.
+# container_states prints docker inspect of each compose container.
 container_states() {
   # shellcheck disable=SC2086 # words, split on purpose: "sudo -n docker"
   $docker ps -aq --filter label=com.docker.compose.project |
-    xargs -r $docker inspect --format '{{.Name}} {{.State.StartedAt}} {{.State.FinishedAt}} {{.State.ExitCode}} {{.RestartCount}} {{if .State.Health}}{{.State.Health.Status}}{{else}}-{{end}}' 2>/dev/null ||
+    xargs -r $docker inspect --format 'STATE_FORMAT' 2>/dev/null ||
     true
 }
 
@@ -77,6 +75,10 @@ echo "disk=$(timeout 2 df -P -l -x tmpfs -x devtmpfs -x overlay -x squashfs -x e
   awk 'NR > 1 && $3 + $4 > 0 { used = 100 * $3 / ($3 + $4); if (used > disk) disk = used } END { print disk }')"
 docker=$(docker_cmd)
 echo "docker=$docker"
+
+# Temperature sensors (none in VMs and containers)
+echo "### temps"
+grep -H . /sys/class/hwmon/hwmon*/name /sys/class/hwmon/hwmon*/temp*_label /sys/class/hwmon/hwmon*/temp*_input 2>/dev/null
 
 section units systemctl show --timestamp=unix --no-pager \
   -p Id,ActiveState,SubState,Description,Result,UnitFileState,StateChangeTimestamp,NRestarts,ActiveEnterTimestamp '*.service'

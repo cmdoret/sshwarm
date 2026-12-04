@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"path"
 	"slices"
 	"strconv"
 	"strings"
@@ -42,7 +43,8 @@ type Machine struct {
 	MemTotal, MemAvailable, SwapTotal, SwapFree uint64 // bytes
 
 	Disks     []Disk
-	Processes []Process // the busiest, from top
+	Sensors   []Sensor  // the TopN hottest temperatures, hottest first; none in VMs and containers
+	Processes []Process // the TopN busiest, from top
 }
 
 // Disk is a mounted filesystem, in bytes.
@@ -51,18 +53,25 @@ type Disk struct {
 	Size, Used, Free uint64
 }
 
+// Sensor is a temperature sensor: its chip (coretemp, nvme...), its label, in °C.
+type Sensor struct {
+	Chip, Label string
+	Temp        float64
+}
+
 // Process is one of top's processes; CPU and Mem in percent.
 type Process struct {
 	PID, User, Command string
 	CPU, Mem           float64
 }
 
+// TopN is how many of top elements to show at most in tables on a machine's card.
+const TopN = 5
+
 // DescribeMachine is the describe command of a machine, for ParseMachine. top's
-// first frame averages since boot: the second covers the last second. A home that
-// doesn't exist keeps the user's top settings (~/.toprc: a line per CPU, other
-// columns...) out of the format parseTop reads. df leaves out
-// pseudo filesystems, container layers and snaps. lscpu runs in the C locale, so
-// that its field names are the ones sed looks for.
+// top: values in the last second, its second frame, whole.
+// temps:  grep -H prints each hwmon file as path:value, for parseSensors.
+// disks: df leaves out pseudo filesystems, container layers and snaps.
 func DescribeMachine() string {
 	return inSections(
 		[2]string{"system", `echo "os=$(. /etc/os-release && echo "$PRETTY_NAME")"
@@ -75,7 +84,8 @@ echo "uptime=$(cut -d' ' -f1 /proc/uptime)"
 echo "load=$(cut -d' ' -f1-3 /proc/loadavg)"`},
 		[2]string{"memory", "grep -E '^(MemTotal|MemAvailable|SwapTotal|SwapFree):' /proc/meminfo"},
 		[2]string{"disks", "df -P -k -x tmpfs -x devtmpfs -x overlay -x squashfs -x efivarfs"},
-		[2]string{"top", "HOME=/nonexistent XDG_CONFIG_HOME=/nonexistent LC_ALL=C top -b -n 2 -d 1 -w 512 | awk '/^top -/ {n++} n == 2' | head -n 12"},
+		[2]string{"temps", "grep -H . /sys/class/hwmon/hwmon*/name /sys/class/hwmon/hwmon*/temp*_label /sys/class/hwmon/hwmon*/temp*_input 2>/dev/null"},
+		[2]string{"top", "HOME=/nonexistent XDG_CONFIG_HOME=/nonexistent LC_ALL=C top -b -n 2 -d 1 -w 512 | awk '/^top -/ {n++} n == 2'"},
 	)
 }
 
@@ -119,7 +129,9 @@ func ParseMachine(out string) (Machine, error) {
 	}
 
 	m.Disks = parseDisks(sec["disks"])
+	m.Sensors = parseSensors(sec["temps"])
 	m.CPUBusy, m.Processes = parseTop(sec["top"])
+	m.Sensors, m.Processes = m.Sensors[:min(len(m.Sensors), TopN)], m.Processes[:min(len(m.Processes), TopN)]
 
 	return m, nil
 }
@@ -145,6 +157,52 @@ func parseDisks(raw string) []Disk {
 	}
 
 	return disks
+}
+
+// maxTemp is the temperature, in °C, from which a sensor is taken for an unconnected input.
+const maxTemp = 125
+
+// parseSensors reads hwmon's files as grep -H prints them (path:value).
+// A sensor without a label is named after its file.
+// Each sensor has 3 files: name, label and input:
+// .../hwmon0/name:nvme             <- Chip
+// .../hwmon0/temp2_label:Sensor 1  <- Label
+// .../hwmon0/temp2_input:33850     <- Temp (milliC)
+func parseSensors(raw string) []Sensor {
+	values := map[string]string{} // by path
+	var inputs []string
+
+	for line := range strings.SplitSeq(raw, "\n") {
+		file, value, ok := strings.Cut(line, ":")
+		if !ok {
+			continue
+		}
+
+		values[file] = value
+		if strings.HasSuffix(file, "_input") {
+			inputs = append(inputs, file)
+		}
+	}
+
+	var sensors []Sensor
+
+	for _, in := range inputs {
+		temp := number(values[in]) / 1000
+		if temp <= 0 || temp >= maxTemp {
+			continue
+		}
+
+		sensor := strings.TrimSuffix(in, "_input")
+		sensors = append(sensors, Sensor{
+			Chip:  values[path.Dir(in)+"/name"],
+			Label: cmp.Or(values[sensor+"_label"], path.Base(sensor)),
+			Temp:  temp,
+		})
+	}
+
+	slices.SortStableFunc(sensors, func(a, b Sensor) int { return cmp.Compare(b.Temp, a.Temp) })
+
+	return sensors
 }
 
 // parseTop reads top's frame: the CPUs' busy percent, from the idle one on the

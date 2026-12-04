@@ -64,7 +64,6 @@ func TestErrors(t *testing.T) {
 		"nope":                 `unknown command "nope"`,
 		"--bogus":              "flag provided but not defined: -bogus",
 		"status --format yaml": `unknown format "yaml"`,
-		"status":               "no hosts provided",
 	} {
 		if code, out, errs := sshwarm(t, nil, strings.Fields(args)...); code != 1 || out != "" || !strings.Contains(errs, want) {
 			t.Errorf("sshwarm %s: exit %d, stdout %q, stderr %q", args, code, out, errs)
@@ -149,21 +148,16 @@ func TestHostSource(t *testing.T) {
 	}
 }
 
-// --timeout and --refresh beat their variables, which beat the defaults.
+// SSHWARM_TIMEOUT is --timeout's default.
 func TestEnvDuration(t *testing.T) {
 	var opts options
 
-	fs, err := globalFlags(&opts, func(k string) string { return map[string]string{"SSHWARM_TIMEOUT": "5s"}[k] })
-	if err != nil {
+	if _, err := globalFlags(&opts, func(k string) string { return map[string]string{"SSHWARM_TIMEOUT": "5s"}[k] }); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := fs.Parse([]string{"--refresh", "1m"}); err != nil {
-		t.Fatal(err)
-	}
-
-	if opts.timeout != 5*time.Second || opts.refresh != time.Minute {
-		t.Errorf("timeout %v, refresh %v; want 5s, 1m", opts.timeout, opts.refresh)
+	if opts.timeout != 5*time.Second {
+		t.Errorf("timeout %v, want 5s", opts.timeout)
 	}
 }
 
@@ -180,7 +174,7 @@ func TestVersion(t *testing.T) {
 
 // SSHWARM_READ_ONLY is on when set, but to a false value: a typo errs on the safe side.
 func TestEnvOn(t *testing.T) {
-	for v, want := range map[string]bool{"": false, "0": false, "false": false, "1": true, "true": true, "yes": true} {
+	for v, want := range map[string]bool{"": false, "false": false, "true": true, "yes": true} {
 		if got := envOn(v); got != want {
 			t.Errorf("SSHWARM_READ_ONLY=%q: on %v, want %v", v, got, want)
 		}

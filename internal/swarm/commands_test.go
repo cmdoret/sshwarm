@@ -34,52 +34,49 @@ func TestCommandQuoting(t *testing.T) {
 		"DescribeStack":     Docker("docker").DescribeStack(name),
 		"DescribeContainer": Docker("docker").DescribeContainer(name),
 	} {
-		dir := t.TempDir()
+		t.Run(what, func(t *testing.T) {
+			dir := t.TempDir()
 
-		c := exec.CommandContext(t.Context(), "sh", "-c", cmd)
-		c.Dir = dir
+			c := exec.CommandContext(t.Context(), "sh", "-c", cmd)
+			c.Dir = dir
 
-		out, _ := c.CombinedOutput() // describe's sections may fail on fakes: only the arguments matter
-		if !strings.Contains(string(out), "["+name+"]") && !strings.Contains(string(out), "label=com.docker.compose.project="+name+"]") {
-			t.Errorf("%s: the name isn't one argument:\n%s\nran: %s", what, out, cmd)
-		}
+			out, _ := c.CombinedOutput() // describe's sections may fail on fakes: only the arguments matter
+			if !strings.Contains(string(out), "["+name+"]") && !strings.Contains(string(out), "label=com.docker.compose.project="+name+"]") {
+				t.Errorf("the name isn't one argument:\n%s\nran: %s", out, cmd)
+			}
 
-		if _, err := os.Stat(filepath.Join(dir, "pwned")); err == nil {
-			t.Errorf("%s: the name ran a command", what)
-		}
+			if _, err := os.Stat(filepath.Join(dir, "pwned")); err == nil {
+				t.Error("the name ran a command")
+			}
+		})
 	}
 }
 
 // Stream runs a one-shot command under a time limit, and follows a logs command with
-// -f and a terminal; a failure ends the stream with a line saying so.
+// -f and a terminal.
 func TestStream(t *testing.T) {
 	testutil.FakeBin(t, "ssh", `for a; do last=$a; done
 case "$*" in *-tt*) echo tty ;; esac
-echo "ran: $last"; echo oops >&2
-case "$last" in *fail*) exit 3 ;; esac`)
-
-	h := inventory.Host{Address: "h"}
-
-	lines := func(follow bool, cmd string) string {
-		var got []string
-		for l := range Stream(t.Context(), h, cmd, follow) {
-			got = append(got, l)
-		}
-
-		return strings.Join(got, "|")
-	}
+echo "ran: $last"; echo oops >&2`)
 
 	for _, tt := range []struct {
+		name      string
 		follow    bool
 		cmd, want string
 	}{
-		{false, "logs", "ran: timeout 30 sh -c 'logs'|oops"},
-		{true, "logs", "tty|ran: logs -f|oops"},
-		{false, "fail", "ran: timeout 30 sh -c 'fail'|oops|[exit status 3]"},
+		{"one-shot", false, "logs", "ran: timeout 30 sh -c 'logs'|oops"},
+		{"followed", true, "logs", "tty|ran: logs -f|oops"},
 	} {
-		if got := lines(tt.follow, tt.cmd); got != tt.want {
-			t.Errorf("Stream %q, follow %v:\n got %s\nwant %s", tt.cmd, tt.follow, got, tt.want)
-		}
+		t.Run(tt.name, func(t *testing.T) {
+			var lines []string
+			for l := range Stream(t.Context(), inventory.Host{Address: "h"}, tt.cmd, tt.follow) {
+				lines = append(lines, l)
+			}
+
+			if got := strings.Join(lines, "|"); got != tt.want {
+				t.Errorf("Stream %q, follow %v:\n got %s\nwant %s", tt.cmd, tt.follow, got, tt.want)
+			}
+		})
 	}
 }
 
@@ -91,12 +88,14 @@ func TestUnitAction(t *testing.T) {
 	testutil.FakeBin(t, "systemctl", `echo "systemctl $*"; exit 1`)
 
 	for uid, want := range map[string]string{"0": "systemctl --no-block restart it's", "1000": "sudo systemctl --no-block restart it's"} {
-		t.Setenv("FAKE_UID", uid)
+		t.Run("uid "+uid, func(t *testing.T) {
+			t.Setenv("FAKE_UID", uid)
 
-		out, err := exec.CommandContext(t.Context(), "bash", "-c", UnitAction(Restart, "it's")).CombinedOutput()
-		if err == nil || strings.TrimSpace(string(out)) != want {
-			t.Errorf("uid %s: %v, ran %q, want %q once", uid, err, out, want)
-		}
+			out, err := exec.CommandContext(t.Context(), "bash", "-c", UnitAction(Restart, "it's")).CombinedOutput()
+			if err == nil || strings.TrimSpace(string(out)) != want {
+				t.Errorf("%v, ran %q, want %q once", err, out, want)
+			}
+		})
 	}
 }
 

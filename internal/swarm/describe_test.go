@@ -48,8 +48,19 @@ func TestParseMachine(t *testing.T) {
 		t.Errorf("top: %v %+v", m.CPUBusy, m.Processes)
 	}
 
+	if len(m.Sensors) != 3 || m.Sensors[0] != (Sensor{Chip: "nvme", Label: "Sensor 2", Temp: 87.85}) {
+		t.Errorf("sensors: %+v", m.Sensors)
+	}
+
 	if _, err := ParseMachine(sshError); err == nil {
 		t.Error("ssh's error parsed as a machine")
+	}
+
+	// Without a label, a sensor is named after its file; an unconnected input is left out.
+	sensors := parseSensors("/sys/class/hwmon/hwmon1/name:cpu_thermal\n/sys/class/hwmon/hwmon1/temp1_input:49173\n" +
+		"/sys/class/hwmon/hwmon2/name:nct6798\n/sys/class/hwmon/hwmon2/temp7_input:127000")
+	if len(sensors) != 1 || sensors[0] != (Sensor{Chip: "cpu_thermal", Label: "temp1", Temp: 49.173}) {
+		t.Errorf("sensors: %+v", sensors)
 	}
 
 	// An idle machine's 100.0 touches the comma before it: still idle, not busy.

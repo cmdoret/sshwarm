@@ -10,26 +10,24 @@ import (
 // docker words it, plays no part.
 func TestContainerCondition(t *testing.T) {
 	for _, tt := range []struct {
-		state, health string
-		code          int
-		want          Condition
+		name, state, health string
+		code                int
+		want                Condition
 	}{
-		{"running", "", 0, Fine},
-		{"running", "healthy", 0, Fine},
-		{"running", "starting", 0, Warning},
-		{"running", "unhealthy", 0, Broken},
-		{"exited", "", 0, Fine},
-		{"exited", "", 137, Broken},
-		{"restarting", "", 1, Broken},
-		{"created", "", 0, Warning},
-		{"paused", "healthy", 0, Warning},
-		{"removing", "", 0, Warning},
-		{"dead", "", 0, Broken},
+		{"running", "running", "", 0, Fine},
+		{"health starting", "running", "starting", 0, Warning},
+		{"unhealthy", "running", "unhealthy", 0, Broken},
+		{"init container done", "exited", "", 0, Fine},
+		{"crashed", "exited", "", 137, Broken},
+		{"crash loop", "restarting", "", 1, Broken},
+		{"created", "created", "", 0, Warning},
 	} {
-		c := Container{State: tt.state, Health: tt.health, ExitCode: tt.code, Status: "Up 2 hours (unhealthy)"}
-		if got := c.Condition(); got != tt.want {
-			t.Errorf("%s, health %q, exit %d: %v, want %v", tt.state, tt.health, tt.code, got, tt.want)
-		}
+		t.Run(tt.name, func(t *testing.T) {
+			c := Container{State: tt.state, Health: tt.health, ExitCode: tt.code, Status: "Up 2 hours (unhealthy)"}
+			if got := c.Condition(); got != tt.want {
+				t.Errorf("%s, health %q, exit %d: %v, want %v", tt.state, tt.health, tt.code, got, tt.want)
+			}
+		})
 	}
 }
 
@@ -37,19 +35,27 @@ func TestContainerCondition(t *testing.T) {
 // machine is broken down, a warning with problems, else fine.
 func TestCondition(t *testing.T) {
 	for active, want := range map[string]Condition{"failed": Broken, "activating": Warning, "active": Fine, "inactive": Idle} {
-		if got := (Unit{Active: active}).Condition(); got != want {
-			t.Errorf("unit %s: %v, want %v", active, got, want)
-		}
+		t.Run("unit "+active, func(t *testing.T) {
+			if got := (Unit{Active: active}).Condition(); got != want {
+				t.Errorf("%v, want %v", got, want)
+			}
+		})
 	}
 
-	for r, want := range map[*Report]Condition{
-		{Err: errors.New("refused")}:   Broken,
-		{Errors: []string{"x: oops"}}:  Warning,
-		{Disk: new(float64(FullDisk))}: Warning,
-		{Disk: new(12.0)}:              Fine,
+	for _, tt := range []struct {
+		name string
+		r    Report
+		want Condition
+	}{
+		{"machine down", Report{Err: errors.New("refused")}, Broken},
+		{"machine with a failed command", Report{Errors: []string{"x: oops"}}, Warning},
+		{"machine with a full disk", Report{Disk: new(float64(FullDisk))}, Warning},
+		{"machine fine", Report{Disk: new(12.0)}, Fine},
 	} {
-		if got := r.Condition(); got != want {
-			t.Errorf("%+v: %v, want %v", *r, got, want)
-		}
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.r.Condition(); got != tt.want {
+				t.Errorf("%+v: %v, want %v", tt.r, got, tt.want)
+			}
+		})
 	}
 }

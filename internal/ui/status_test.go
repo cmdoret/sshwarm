@@ -14,8 +14,8 @@ import (
 func TestPrintStatus(t *testing.T) {
 	r := fixture(t)
 	var b strings.Builder
-	if ok, err := PrintStatus(&b, []swarm.Report{r, {Host: inventory.Host{Name: "garage-node-neatus"}, Err: errTest}}); ok || err != nil {
-		t.Errorf("all OK: %v, %v", ok, err)
+	if err := PrintStatus(&b, []swarm.Report{r, {Host: inventory.Host{Name: "garage-node-neatus"}, Err: errTest}}); err != nil {
+		t.Fatal(err)
 	}
 	out := b.String()
 	rows := map[string]string{}
@@ -25,9 +25,9 @@ func TestPrintStatus(t *testing.T) {
 		}
 	}
 	for name, want := range map[string]string{
-		"MACHINE":            "MACHINE STATE DEPLOY UP REBOOT UNITS STACKS LOAD MEM DISK",
-		"app-node-argiope":   "app-node-argiope degraded 2h 25h yes 2/3 1/3 12% 74% 93%",
-		"garage-node-neatus": "garage-node-neatus down - - - - - - - -",
+		"MACHINE":            "MACHINE STATE DEPLOY UP REBOOT UNITS STACKS LOAD MEM DISK TEMP",
+		"app-node-argiope":   "app-node-argiope degraded 2h 25h yes 2/3 1/3 12% 74% 93% 72°C",
+		"garage-node-neatus": "garage-node-neatus down - - - - - - - - -",
 	} {
 		if rows[name] != want {
 			t.Errorf("row %q:\n got %q\nwant %q", name, rows[name], want)
@@ -51,9 +51,8 @@ func TestPrintStatus(t *testing.T) {
 func TestPrintStatusJSON(t *testing.T) {
 	var b strings.Builder
 
-	ok, err := PrintStatusJSON(&b, []swarm.Report{fixture(t), {Host: inventory.Host{Name: "garage-node-neatus"}, Err: errTest}})
-	if ok || err != nil {
-		t.Errorf("all OK: %v, %v", ok, err)
+	if err := PrintStatusJSON(&b, []swarm.Report{fixture(t), {Host: inventory.Host{Name: "garage-node-neatus"}, Err: errTest}}); err != nil {
+		t.Fatal(err)
 	}
 
 	var machines []map[string]any
@@ -63,9 +62,9 @@ func TestPrintStatusJSON(t *testing.T) {
 
 	up, down := machines[0], machines[1]
 
-	got := fmt.Sprintf("%v %v %v %v %v %v %v %v %v", up["state"], up["deployed"], up["uptime_seconds"], up["reboot_pending"],
-		up["units"], up["stacks"], up["load"], up["disk"], up["problems"].([]any)[0])
-	if want := "degraded 2026-11-10T06:40:00Z 90061 true map[ok:2 total:3] map[ok:1 total:3] 12.5 93.1 disk 93% full"; got != want {
+	got := fmt.Sprintf("%v %v %v %v %v %v %v %v %v %v", up["state"], up["deployed"], up["uptime_seconds"], up["reboot_pending"],
+		up["units"], up["stacks"], up["load"], up["disk"], up["temp_celsius"], up["problems"].([]any)[0])
+	if want := "degraded 2026-11-10T06:40:00Z 90061 true map[ok:2 total:3] map[ok:1 total:3] 12.5 93.1 71.5 disk 93% full"; got != want {
 		t.Errorf("up:\n got %s\nwant %s", got, want)
 	}
 

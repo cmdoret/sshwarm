@@ -29,6 +29,7 @@ type Report struct {
 	Load          *float64 // percent, nil if unknown: the 1-minute load per CPU, past 100 when tasks wait
 	Memory        *float64 // percent in use (not available to programs), nil if unknown
 	Disk          *float64 // percent used of the fullest local disk, nil if unknown
+	Temp          *float64 // °C of the hottest sensor, nil if none (VMs, containers)
 	Revision      string   // NixOS: the git commit the system was built from, if set
 	Units         []Unit
 	Docker        Docker // "" without docker
@@ -235,6 +236,9 @@ func (s Stack) Bad() []Container {
 
 // FullDisk is the use, in percent, from which the fullest disk is a problem.
 const FullDisk = 90
+
+// HotTemp is the temperature, in °C, from which the hottest sensor needs attention.
+const HotTemp = 85
 
 // Problems lists what's wrong: the host is down, or failed commands, a disk nearly
 // full, failed units, broken containers, and what just restarted on its own.
