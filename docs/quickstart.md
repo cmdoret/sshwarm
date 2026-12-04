@@ -36,7 +36,7 @@ Using deploy-rs? Skip the file: `sshwarm --flake ./nix`. See [configuration](con
 
 ```sh
 sshwarm                       # browse
-sshwarm status                # print the table, exit 1 on any problem
+sshwarm status                # print the table, exit 1 on any problem, 2 on an error
 sshwarm status --format json  # for scripts
 ```
 
