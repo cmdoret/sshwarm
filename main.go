@@ -28,8 +28,8 @@ const (
 	defaultRefresh = 30 * time.Second
 )
 
-// errReported means the output already says what's wrong (status's problems):
-// sshwarm exits 1 without repeating it.
+// errReported means status found problems, which its output already lists:
+// sshwarm exits 1 without repeating them.
 var errReported = errors.New("reported")
 
 // version and commit are stamped by the Nix build.
@@ -50,8 +50,7 @@ func main() {
 	os.Exit(run(context.Background(), os.Args[1:], os.Stdout, os.Stderr, os.Getenv))
 }
 
-// run runs sshwarm with args, and returns its exit status. It writes to stdout, its
-// errors to stderr, and reads the environment with getenv.
+// run runs sshwarm with args, and returns its exit status: 1 when status found problems, 2 on errors.
 func run(ctx context.Context, args []string, stdout, stderr io.Writer, getenv func(string) string) int {
 	err := dispatch(ctx, args, stdout, getenv)
 	if errors.Is(err, flag.ErrHelp) { // sshwarm -h
@@ -61,11 +60,13 @@ func run(ctx context.Context, args []string, stdout, stderr io.Writer, getenv fu
 	switch {
 	case err == nil:
 		return 0
-	case !errors.Is(err, errReported): // else the output already says what's wrong
-		_, _ = fmt.Fprintf(stderr, "sshwarm: %v\n", err) // nowhere left to say it failed
+	case errors.Is(err, errReported):
+		return 1
 	}
 
-	return 1
+	_, _ = fmt.Fprintf(stderr, "sshwarm: %v\n", err) // nowhere left to say it failed
+
+	return 2
 }
 
 // dispatch parses the global flags, then runs the command first in the arguments
@@ -185,8 +186,9 @@ func envOn(v string) bool {
 
 const statusHelp = `Usage: sshwarm [flags] status [--format text|json] [machine...]
 
-Print the machines table and exit 1 on any problem. Machines can
-be selected by substrings of their name. All machines by default.
+Print the machines table and exit 1 on any problem, 2 on an error.
+Machines can be selected by substrings of their name. All machines by
+default.
 
   --format text|json   output format. Text by default.
 `
@@ -324,7 +326,7 @@ func usage(w io.Writer) error {
 	_, err := fmt.Fprintf(w, `Usage: sshwarm [flags] [command] [machine...]
 
   (no command)          browse the machines, their services, stacks and logs
-  status [machine...]   print the machines table; exit 1 on any problem
+  status [machine...]   print the machines table; exit 1 on any problem, 2 on an error
   probe <machine>       print a machine's raw probe output (debugging)
 
 Machine can be selected by substrings of their name. See a command's own flags
